@@ -1,5 +1,6 @@
 package main;
 
+import java.io.Console;
 import io.CsvImporter;
 import model.AccountStatus;
 import model.CentralAdmin;
@@ -21,7 +22,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
-/** Console entry point for the Finova College Club & Event Budget System. */
+import org.jline.reader.LineReader;
+import org.jline.reader.LineReaderBuilder;
+import org.jline.terminal.Terminal;
+import org.jline.terminal.TerminalBuilder;
+
+
 public class Finova {
     private static final FinovaService service = new FinovaService();
 
@@ -49,7 +55,7 @@ public class Finova {
                         case "3" -> studentLogin(scanner);
                         case "0" -> {
                             running = false;
-                            System.out.println("Thank you for using Finova. Goodbye!");
+                            System.out.println("Thank you for using Finova, Goodbye!");
                         }
                         default -> System.out.println("Please select 0, 1, 2 or 3.");
                     }
@@ -62,7 +68,7 @@ public class Finova {
 
     private static void printMainMenu() {
         System.out.println("\n====================================================================");
-        System.out.println("           FINOVA — COLLEGE CLUB & EVENT BUDGET SYSTEM");
+        System.out.println("           FINOVA :  COLLEGE CLUB & EVENT MANAGEMENT SYSTEM");
         System.out.println("====================================================================");
         System.out.println("Select Your Role:");
         System.out.println("  1. Central Admin      (Register Clubs, Manage Status & Global Audit)");
@@ -75,7 +81,7 @@ public class Finova {
     private static void centralAdminLogin(Scanner scanner) {
         System.out.println("\n--- CENTRAL ADMIN LOGIN ---");
         String username = readText(scanner, "Admin Username", "admin");
-        String password = readText(scanner, "Admin Password", "admin123");
+        String password = readPassword("Admin Password", "admin123");
         CentralAdmin admin = service.loginAdmin(username, password);
         try {
             System.out.println("Welcome, " + admin.getName() + ".");
@@ -89,7 +95,7 @@ public class Finova {
         System.out.println("\n--- FACULTY HEAD LOGIN ---");
         String clubId = readText(scanner, "Club ID", "CLB-01");
         String username = readText(scanner, "Faculty Username", "faculty.sharma");
-        String password = readText(scanner, "Faculty Password", "Faculty@123");
+        String password = readPassword("Faculty Password", "Faculty@123");
         FacultyHead faculty = service.loginFaculty(clubId, username, password);
         try {
             System.out.println("Login successful.");
@@ -103,7 +109,7 @@ public class Finova {
         System.out.println("\n--- STUDENT CLUB HEAD LOGIN ---");
         String clubId = readText(scanner, "Club ID", "CLB-01");
         String username = readText(scanner, "Student Username", "student.lead");
-        String password = readText(scanner, "Student Password", "Student@123");
+        String password = readPassword("Student Password", "Student@123");
         StudentClubHead student = service.loginStudent(clubId, username, password);
         try {
             System.out.println("Login successful.");
@@ -145,9 +151,9 @@ public class Finova {
         String clubName = readText(scanner, "Club Name", "Coding Club");
         String facultyName = readText(scanner, "Faculty Name", "Dr. Sharma");
         String facultyUsername = readText(scanner, "Faculty Username", "faculty.sharma");
-        String facultyPassword = readText(scanner, "Faculty Password", "Faculty@123");
+        String facultyPassword = readPassword("Faculty Password", "Faculty@123");
         service.registerClubWithFaculty(clubId, clubName, facultyName, facultyUsername, facultyPassword);
-        System.out.println("Club registered. Its MAIN fund was created with Rs. 0.00 and status ACTIVE.");
+        System.out.println("Club Registered, It's MAIN fund has been created with Rs. 0.00 and status ACTIVE.");
     }
 
     private static void toggleAccount(Scanner scanner) {
@@ -195,7 +201,7 @@ public class Finova {
     private static void exportGlobalAudit() {
         try {
             int recordCount = service.exportGlobalAuditCsv();
-            System.out.println("Global audit exported to data/finova_audit.csv (" + recordCount + " records).");
+            System.out.println("Global Audit exported to data/finova_audit.csv (" + recordCount + " records).");
         } catch (IOException e) {
             System.out.println("Could not export audit report: " + e.getMessage());
         }
@@ -245,7 +251,7 @@ public class Finova {
     private static void assignStudentHead(Scanner scanner, String clubId) {
         String name = readText(scanner, "Student Lead Name", "Aarav Sharma");
         String username = readText(scanner, "Student Username", "student.lead");
-        String password = readText(scanner, "Student Password", "Student@123");
+        String password = readPassword("Student Password", "Student@123");
         service.assignOrResetStudentHead(clubId, name, username, password);
         System.out.println("Student Club Head credentials saved. Previous failed-login count was reset.");
     }
@@ -446,6 +452,16 @@ public class Finova {
         System.out.print(label + " (e.g., 1250.00): ");
         try { return new BigDecimal(scanner.nextLine().trim()); }
         catch (NumberFormatException e) { throw new IllegalArgumentException("Enter a valid amount, such as 1250.00."); }
+    }
+    private static String readPassword(String label,String example){
+        try(Terminal terminal=TerminalBuilder.builder().system(true).build()){
+            LineReader reader=LineReaderBuilder.builder().terminal(terminal).build();
+            String password= reader.readLine(label+" (e.g., "+example+"): ",'*');
+            if (password.isEmpty()) throw new IllegalArgumentException(label + " cannot be empty.");
+            return password;    
+        }catch(Exception e){
+            throw new RuntimeException("Failed to Read Password");
+        }    
     }
 
     private static int readInt(Scanner scanner, String label, int minimum, int maximum) {
